@@ -2,10 +2,9 @@ import os
 import platform as pl
 import shutil
 import subprocess
-from os import path
 
-import requests
 import pytest
+import requests
 from dotenv import load_dotenv
 
 from get_gecko_driver import GetGeckoDriver
@@ -15,48 +14,40 @@ from get_gecko_driver.enums import Platform
 
 load_dotenv()
 
-name = "get-gecko-driver"
-geckodriver = "geckodriver"
+NAME = "get-gecko-driver"
+GECKODRIVER = "geckodriver"
 
-LATEST_VERSION: str | None = os.getenv("LATEST_VERSION")
-RANDOM_VERSION: str | None = os.getenv("RANDOM_VERSION")
+if env_latest_version := os.getenv("LATEST_VERSION"):
+    latest_version = env_latest_version
+else:
+    res_releases_latest = requests.get("https://api.github.com/repos/mozilla/geckodriver/releases/latest")
+    latest_version: str = res_releases_latest.json()["name"]
 
-# If STABLE_VERSION is not defined in .env, then find it using the JSON API endpoint
-if not LATEST_VERSION:
-    res_releases_latest = requests.get(
-        "https://api.github.com/repos/mozilla/geckodriver/releases/latest"
-    )
-    LATEST_VERSION: str = res_releases_latest.json()["name"]
-if not RANDOM_VERSION:
-    RANDOM_VERSION = "0.32.0"
+if env_random_version := os.getenv("RANDOM_VERSION"):
+    random_version = env_random_version
+else:
+    random_version = "0.32.0"
 
-if pl.system() == "Windows":
-    file_name = "geckodriver.exe"
-    file_name_compressed = "win64.zip"
+platform_system = pl.system()
+if platform_system == "Windows":
+    filename = "geckodriver.exe"
+    filename_compressed = "win64.zip"
+    latest_version_url = constants.DOWNLOAD_URL.format(latest_version, latest_version, Platform.win64.value + ".zip")
+    random_version_url = constants.DOWNLOAD_URL.format(random_version, random_version, Platform.win64.value + ".zip")
+elif platform_system == "Linux":
+    filename = "geckodriver"
+    filename_compressed = "linux64.tar.gz"
     latest_version_url = constants.DOWNLOAD_URL.format(
-        LATEST_VERSION, LATEST_VERSION, Platform.win64.value + ".zip"
+        latest_version, latest_version, Platform.linux64.value + ".tar.gz"
     )
     random_version_url = constants.DOWNLOAD_URL.format(
-        RANDOM_VERSION, RANDOM_VERSION, Platform.win64.value + ".zip"
+        random_version, random_version, Platform.linux64.value + ".tar.gz"
     )
-elif pl.system() == "Linux":
-    file_name = "geckodriver"
-    file_name_compressed = "linux64.tar.gz"
-    latest_version_url = constants.DOWNLOAD_URL.format(
-        LATEST_VERSION, LATEST_VERSION, Platform.linux64.value + ".tar.gz"
-    )
-    random_version_url = constants.DOWNLOAD_URL.format(
-        RANDOM_VERSION, RANDOM_VERSION, Platform.linux64.value + ".tar.gz"
-    )
-elif pl.system() == "Darwin":
-    file_name = "geckodriver"
-    file_name_compressed = "macos.tar.gz"
-    latest_version_url = constants.DOWNLOAD_URL.format(
-        LATEST_VERSION, LATEST_VERSION, Platform.macos.value + ".tar.gz"
-    )
-    random_version_url = constants.DOWNLOAD_URL.format(
-        RANDOM_VERSION, RANDOM_VERSION, Platform.macos.value + ".tar.gz"
-    )
+elif platform_system == "Darwin":
+    filename = "geckodriver"
+    filename_compressed = "macos.tar.gz"
+    latest_version_url = constants.DOWNLOAD_URL.format(latest_version, latest_version, Platform.macos.value + ".tar.gz")
+    random_version_url = constants.DOWNLOAD_URL.format(random_version, random_version, Platform.macos.value + ".tar.gz")
 
 # Change to the current test directory
 os.chdir(os.path.dirname(__file__))
@@ -64,151 +55,150 @@ os.chdir(os.path.dirname(__file__))
 
 class TestApp:
     def test_latest_latest_version(self):
-        out = subprocess.run(
-            args=[name, "--latest-version"],
+        completed_process = subprocess.run(
+            args=[NAME, "--latest-version"],
             universal_newlines=True,
             stdout=subprocess.PIPE,
         )
-        actual = out.stdout.split()[0]
 
-        assert LATEST_VERSION == str(actual)
+        actual = str(completed_process.stdout.split()[0])
+        expected = latest_version
+
+        assert actual == expected
 
     def test_random_version_url(self):
-        url = random_version_url
-        out = subprocess.run(
-            args=[name, "--version-url", RANDOM_VERSION],
+        completed_process = subprocess.run(
+            args=[NAME, "--version-url", random_version],
             universal_newlines=True,
             stdout=subprocess.PIPE,
         )
-        actual = out.stdout.split()[0]
 
-        assert url, str(actual)
+        actual = str(completed_process.stdout.split()[0])
+        expected = random_version_url
+
+        assert actual == expected
 
     def test_latest_version_url(self):
-        url = latest_version_url
-        out = subprocess.run(
-            args=[name, "--latest-url"], universal_newlines=True, stdout=subprocess.PIPE
-        )
-        actual = out.stdout.split()[0]
+        completed_process = subprocess.run(args=[NAME, "--latest-url"], universal_newlines=True, stdout=subprocess.PIPE)
 
-        assert url == str(actual)
+        actual = str(completed_process.stdout.split()[0])
+        expected = latest_version_url
+
+        assert actual == expected
 
     def test_download_latest_version_no_extract(self):
         get_driver = GetGeckoDriver()
-        version = LATEST_VERSION
-        subprocess.run(args=[name, "--download-latest"], stdout=subprocess.PIPE)
-        file_path = (
-            get_driver._output_path(version)
-            + "/"
-            + "geckodriver-v"
-            + version
-            + "-"
-            + file_name_compressed
-        )
-        result = path.exists(file_path)
+        version = latest_version
 
-        assert result
+        subprocess.run(args=[NAME, "--download-latest"], stdout=subprocess.PIPE)
+
+        filepath = f"{get_driver._output_path(version)}/geckodriver-v{version}-{filename_compressed}"
+
+        actual = os.path.exists(filepath)
+        expected = True
+
+        assert actual == expected
 
     def test_download_latest_version_extract(self):
         get_driver = GetGeckoDriver()
-        version = LATEST_VERSION
-        subprocess.run(
-            args=[name, "--download-latest", "--extract"], stdout=subprocess.PIPE
-        )
-        file_path_extracted = get_driver._output_path(version) + "/" + file_name
-        result = path.exists(file_path_extracted)
 
-        assert result
+        subprocess.run(args=[NAME, "--download-latest", "--extract"], stdout=subprocess.PIPE)
+
+        filepath_extracted = f"{get_driver._output_path(latest_version)}/{filename}"
+
+        actual = os.path.exists(filepath_extracted)
+        expected = True
+
+        assert actual == expected
 
     def test_download_latest_version_extract_custom_path(self):
         get_driver = GetGeckoDriver()
-        get_driver.download_latest_version(
-            output_path="webdriver/bin/geckodriver", extract=True
-        )
-        result = path.exists("webdriver/bin/geckodriver/" + file_name)
+        get_driver.download_latest_version(output_path="webdriver/bin/geckodriver", extract=True)
 
-        assert result
+        actual = os.path.exists("webdriver/bin/geckodriver/" + filename)
+        expected = True
+
+        assert actual == expected
 
     def test_download_random_version_no_extract(self):
         get_driver = GetGeckoDriver()
-        version = RANDOM_VERSION
-        subprocess.run(
-            args=[name, "--download-version", version], stdout=subprocess.PIPE
-        )
-        file_path = (
-            get_driver._output_path(version)
-            + "/"
-            + "geckodriver-v"
-            + version
-            + "-"
-            + file_name_compressed
-        )
-        result = path.exists(file_path)
 
-        assert result
+        subprocess.run(args=[NAME, "--download-version", random_version], stdout=subprocess.PIPE)
+
+        filepath = f"{get_driver._output_path(random_version)}/geckodriver-v{random_version}-{filename_compressed}"
+
+        actual = os.path.exists(filepath)
+        expected = True
+
+        assert actual == expected
 
     def test_download_random_version_extract(self):
         get_driver = GetGeckoDriver()
-        version = RANDOM_VERSION
+        version = random_version
+
         subprocess.run(
-            args=[name, "--download-version", version, "--extract"],
+            args=[NAME, "--download-version", version, "--extract"],
             stdout=subprocess.PIPE,
         )
-        file_path_extracted = get_driver._output_path(version) + "/" + file_name
-        result = path.exists(file_path_extracted)
 
-        assert result
+        filepath_extracted = f"{get_driver._output_path(version)}/{filename}"
+
+        actual = os.path.exists(filepath_extracted)
+        expected = True
+
+        assert actual == expected
 
     def test_download_random_version_extract_custom_path(self):
         get_driver = GetGeckoDriver()
-        version = RANDOM_VERSION
-        get_driver.download_version(
-            version, output_path="webdriver/bin/geckodriver", extract=True
-        )
-        result = path.exists("webdriver/bin/geckodriver/" + file_name)
+        version = random_version
+        get_driver.download_version(version, output_path="webdriver/bin/geckodriver", extract=True)
 
-        assert result
+        actual = os.path.exists(f"webdriver/bin/geckodriver/{filename}")
+        expected = True
+
+        assert actual == expected
 
     def test_install(self):
         get_driver = GetGeckoDriver()
         output_path = get_driver.install()
 
-        found = False
-        if os.path.isfile(f"{output_path}/{file_name}"):
-            found = True
+        actual = os.path.isfile(f"{output_path}/{filename}")
+        expected = True
 
-        assert found
+        assert actual == expected
 
     def test_install_custom_path(self):
         get_driver = GetGeckoDriver()
-        output_path = get_driver.install("my_dir_1/my_dir_2")
+        output_path = get_driver.install("mydir1/mydir2")
 
-        found = False
-        if os.path.isfile(f"{output_path}/{file_name}"):
-            found = True
+        actual_bool = os.path.isfile(f"{output_path}/{filename}")
+        expected_bool = True
 
-        assert found
+        assert actual_bool == expected_bool
 
     def test_version(self):
-        out = subprocess.run(
-            args=[name, "--version"], universal_newlines=True, stdout=subprocess.PIPE
-        )
-        actual = out.stdout.split()[0]
+        completed_process = subprocess.run(args=[NAME, "--version"], universal_newlines=True, stdout=subprocess.PIPE)
 
-        assert "v" + __version__ == str(actual)
+        actual = completed_process.stdout.split()[0]
+        expected = "v" + __version__
 
-    @pytest.fixture(scope="session", autouse=True)
-    def cleanup(self):
-        yield
-        try:
-            shutil.rmtree("geckodriver")
-        except (FileNotFoundError, PermissionError):
-            pass
-        try:
-            shutil.rmtree("webdriver")
-        except (FileNotFoundError, PermissionError):
-            pass
-        try:
-            shutil.rmtree("my_dir_1")
-        except (FileNotFoundError, PermissionError):
-            pass
+        assert actual == expected
+
+
+@pytest.fixture(scope="function", autouse=True)
+def cleanup():
+
+    yield
+
+    try:
+        shutil.rmtree("geckodriver")
+    except (FileNotFoundError, PermissionError):
+        pass
+    try:
+        shutil.rmtree("webdriver")
+    except (FileNotFoundError, PermissionError):
+        pass
+    try:
+        shutil.rmtree("mydir1")
+    except (FileNotFoundError, PermissionError):
+        pass
