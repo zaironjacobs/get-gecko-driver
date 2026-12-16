@@ -1,3 +1,5 @@
-__version__ = "1.5.5"
+import importlib.metadata
 
-from .get_driver import GetGeckoDriver
+__version__ = importlib.metadata.version("get-gecko-driver")
+
+from get_gecko_driver.get_driver import GetGeckoDriver
