@@ -9,30 +9,24 @@
 A tool to download and install GeckoDriver. Download the latest version or another specific version. You can use this
 tool as a package import or as a command-line application.
 
-## Install
+## 1. Install
 
-To install:
-
-```console
+```bash
 pip install get-gecko-driver
 ```
 
-To upgrade:
+## 2. How to use
 
-```console
-pip install get-gecko-driver --upgrade
-```
-
-## Usage
-
-#### Install and use GeckoDriver with Selenium
+### 2.1 Import package and use with Selenium
 
 ```Python
 import time
-from get_gecko_driver import GetGeckoDriver
+
 from selenium import webdriver
 
-# Install the driver:
+from get_gecko_driver import GetGeckoDriver
+
+# Install the driver
 # Downloads the latest GeckoDriver version
 # Adds the downloaded GeckoDriver to path
 get_driver = GetGeckoDriver()
@@ -45,7 +39,7 @@ time.sleep(3)
 driver.quit()
 ```
 
-#### For downloading only
+### 2.2 Import package and download driver
 
 ```Python
 from get_gecko_driver import GetGeckoDriver
@@ -72,45 +66,27 @@ get_driver.download_latest_version(extract=True)
 get_driver.download_version('0.27.0', extract=True)
 ```
 
-#### Command-line
+The downloaded driver can be found at: `<current directory>/<geckodriver>/<version>/<bin>/<geckodriver>`
 
-Print the latest version url of all platforms:
-
-```console
-get-gecko-driver --latest-urls
-```
-
-Print the latest version:
-
-```console
-get-gecko-driver --latest-version
-```
-
-Print the latest version url:
-
-```console
-get-gecko-driver --latest-url
-```
+### 2.3 Download driver with CLI
 
 Download the latest version and extract the file:
 
-```console
+```bash
 get-gecko-driver --download-latest --extract
 ```
 
 Download a specific version and extract the file:
 
-```console
+```bash
 get-gecko-driver --download-version 0.27.0 --extract
 ```
 
-#### The downloaded driver can be found at:
+The downloaded driver can be found at: `<current directory>/<geckodriver>/<version>/<bin>/<geckodriver>`
 
-*`<current directory>/<geckodriver>/<version>/<bin>/<geckodriver>`*
+## 3. CLI Options
 
-### Options
-
-```
+```text
 --help                      Show help.
 
 --latest-version            Print the latest version.
