@@ -58,7 +58,12 @@ class GetGeckoDriver:
         Return the latest version.
         """
 
-        result = requests.get(constants.GECKODRIVER_RELEASES_URL)
+        try:
+            result = requests.get(constants.GECKODRIVER_RELEASES_URL, timeout=30)
+        except RequestException as err:
+            raise GetGeckoDriverError(
+                f"Could not fetch from {constants.GECKODRIVER_RELEASES_URL}."
+            ) from err
         if not result.ok:
             raise GetGeckoDriverError(
                 f"Could not fetch from {constants.GECKODRIVER_RELEASES_URL}."
@@ -275,7 +280,12 @@ class GetGeckoDriver:
             else:
                 url = constants.GITHUB_GECKODRIVER_TAGS_URL + param
 
-            response = requests.get(url)
+            try:
+                response = requests.get(url, timeout=30)
+            except RequestException as err:
+                raise GetGeckoDriverError(
+                    f"Could not get {constants.GITHUB_GECKODRIVER_TAGS_URL}."
+                ) from err
             if not response.ok:
                 raise GetGeckoDriverError(
                     f"Could not get {constants.GITHUB_GECKODRIVER_TAGS_URL}."
